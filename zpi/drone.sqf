@@ -240,16 +240,16 @@ ZPI_fnc_logTelemetry = {
 };
 
 // ---- ground truth ---------------------------------------------------------------
-// objs: {id, pos_asl, dir_deg, vel, stance}; class + bbox are in the "spawn" record.
+// objs: {id, cls, pos_asl, dir_deg, vel, stance}; cls is the same as in the "spawn" record (which also has the bbox).
 ZPI_fnc_logGT = {
     if (ZPI_entities isEqualTo []) exitWith {};
     private _items = [];
     {
-        _x params ["_id", "_obj"];
+        _x params ["_id", "_obj", "_cls"];
         if (!isNull _obj) then {
             private _st = if (_obj isKindOf "Man") then { stance _obj } else { "" };
-            _items pushBack format ['{"id":%1,"pos_asl":%2,"dir_deg":%3,"vel":%4,"stance":"%5"}',
-                _id, [getPosASL _obj, 2] call ZPI_fnc_v3, (getDir _obj) toFixed 1, [velocity _obj, 2] call ZPI_fnc_v3, _st];
+            _items pushBack format ['{"id":%1,"cls":"%2","pos_asl":%3,"dir_deg":%4,"vel":%5,"stance":"%6"}',
+                _id, _cls, [getPosASL _obj, 2] call ZPI_fnc_v3, (getDir _obj) toFixed 1, [velocity _obj, 2] call ZPI_fnc_v3, _st];
         };
     } forEach ZPI_entities;
     private _n = ZPI_cfg_gtMaxPerLine;

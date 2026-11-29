@@ -48,7 +48,6 @@ class Session:
             name: open(self.dir / f"{name}.jsonl", "w", encoding="utf-8")
             for name in ("telemetry", "ground_truth", "objects", "events")
         }
-        self.cls = {}                      # id -> cls, from spawn records
         self.gt_parts = defaultdict(dict)  # frame -> {part: record}
         self.counts = defaultdict(int)
 
@@ -60,7 +59,6 @@ class Session:
         if kind == "tel":
             self.write("telemetry", rec)
         elif kind == "spawn":
-            self.cls[rec["id"]] = rec["cls"]
             self.write("objects", rec)
         elif kind == "event":
             self.write("events", rec)
@@ -75,10 +73,7 @@ class Session:
         first = parts[0]
         objs = []
         for k in sorted(parts):
-            for o in parts[k]["objs"]:
-                d = dict(o)
-                d["cls"] = self.cls.get(d["id"], "unknown")
-                objs.append(d)
+            objs += parts[k]["objs"]
         self.write("ground_truth", {"frame": frame, "t_game": first["t_game"], "objs": objs})
 
     def close(self):
