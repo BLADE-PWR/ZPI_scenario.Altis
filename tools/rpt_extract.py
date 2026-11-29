@@ -4,9 +4,9 @@ Extract ZPI records from an Arma 3 RPT log into per-session JSON Lines files.
 
 Every record the mission writes is one RPT line:   HH:MM:SS ZPI|<type>|<json>
   tel   -> telemetry.jsonl     (one line per frame)
-  gt    -> ground_truth.jsonl  (multi-part lines merged per frame, objects as dicts)
+  truth -> ground_truth.jsonl  (multi-part lines merged per frame)
   spawn -> objects.jsonl       (class, classname, 3D bbox of every object)
-  evt   -> events.jsonl        (scene start/ready, time, weather, explosions, props ...)
+  event -> events.jsonl        (scene start/ready, time, weather, explosions, props ...)
 
 A new session starts at every "session_start" event (= mission start).
 
@@ -26,8 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import zpi_paths  # noqa: E402
 
-LINE_RE = re.compile(r"ZPI\|(tel|gt|spawn|evt)\|(.*)$")
-GT_FIELDS = ("id", "pos_asl", "dir_deg", "vel", "stance")
+LINE_RE = re.compile(r"ZPI\|(tel|truth|spawn|event)\|(.*)$")
 
 
 def parse_line(line: str):
@@ -39,8 +38,8 @@ def parse_line(line: str):
 
 
 class Session:
-    def __init__(self, root: Path, start_evt: dict):
-        data = start_evt["data"]
+    def __init__(self, root: Path, start_event: dict):
+        data = start_event["data"]
         world = data["world"]
         tag = data["session"]
         self.dir = root / f"session_{tag}_{world}"     # same name as the screenshot folder
@@ -63,9 +62,9 @@ class Session:
         elif kind == "spawn":
             self.cls[rec["id"]] = rec["cls"]
             self.write("objects", rec)
-        elif kind == "evt":
+        elif kind == "event":
             self.write("events", rec)
-        elif kind == "gt":
+        elif kind == "truth":
             parts = self.gt_parts[rec["frame"]]
             parts[rec["part"]] = rec
             if len(parts) == rec["parts"]:
@@ -77,7 +76,7 @@ class Session:
         objs = []
         for k in sorted(parts):
             for o in parts[k]["objs"]:
-                d = dict(zip(GT_FIELDS, o))
+                d = dict(o)
                 d["cls"] = self.cls.get(d["id"], "unknown")
                 objs.append(d)
         self.write("ground_truth", {"frame": frame, "t_game": first["t_game"], "objs": objs})
@@ -105,7 +104,7 @@ def extract(rpts, out_root: Path) -> list[Session]:
                 if parsed is None:
                     continue
                 kind, rec = parsed
-                if kind == "evt" and rec.get("kind") == "session_start":
+                if kind == "event" and rec.get("kind") == "session_start":
                     if current:
                         current.close()
                     current = Session(out_root, rec)

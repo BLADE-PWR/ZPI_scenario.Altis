@@ -225,12 +225,14 @@ ZPI_fnc_camBasis = {            // -> [originASL, right, up, forward] (unit vect
 };
 
 // ---- telemetry (JSON contract from the project description, plus extras) ------------
+// t_game: mission time in s (pauses and accelerates with the game). t_real: real seconds since game launch.
+// location_id: index of the ZPI_center marker the scene is at (used for train / val / test splits).
 ZPI_fnc_logTelemetry = {
     (call ZPI_fnc_camBasis) params ["_o", "_r", "_u", "_f"];
     private _range = ["null", ZPI_laserRange toFixed 2] select (ZPI_laserRange > 0);
     private _res = getResolution;
     ["tel", format [
-        '{"frame":%1,"t_game":%2,"t_tick":%3,"camera":{"pos_asl":%4,"x_axis":%5,"y_axis":%6,"z_axis":%7,"hfov_deg":%8,"vfov_deg":%9},"range_m":%10,"image":{"w":%11,"h":%12},"scene":"%13","map":"%14","seed":%15,"region":%16}',
+        '{"frame":%1,"t_game":%2,"t_real":%3,"camera":{"pos_asl":%4,"right":%5,"up":%6,"forward":%7,"hfov_deg":%8,"vfov_deg":%9},"laser_range_m":%10,"image":{"w":%11,"h":%12},"scene":"%13","map":"%14","seed":%15,"location_id":%16}',
         diag_frameNo toFixed 0, time toFixed 3, diag_tickTime toFixed 4,
         [_o, 3] call ZPI_fnc_v3, [_r, 7] call ZPI_fnc_v3, [_u, 7] call ZPI_fnc_v3, [_f, 7] call ZPI_fnc_v3,
         ZPI_hfov toFixed 6, ZPI_vfov toFixed 6, _range, _res select 0, _res select 1, ZPI_sceneName, toLower worldName, ZPI_cfg_seed, ZPI_regionId
@@ -238,7 +240,7 @@ ZPI_fnc_logTelemetry = {
 };
 
 // ---- ground truth ---------------------------------------------------------------
-// objs: [id, pos_asl, dir_deg, velocity, stance]; class + bbox are in the "spawn" record.
+// objs: {id, pos_asl, dir_deg, vel, stance}; class + bbox are in the "spawn" record.
 ZPI_fnc_logGT = {
     if (ZPI_entities isEqualTo []) exitWith {};
     private _items = [];
@@ -246,14 +248,14 @@ ZPI_fnc_logGT = {
         _x params ["_id", "_obj"];
         if (!isNull _obj) then {
             private _st = if (_obj isKindOf "Man") then { stance _obj } else { "" };
-            _items pushBack format ['[%1,%2,%3,%4,"%5"]',
+            _items pushBack format ['{"id":%1,"pos_asl":%2,"dir_deg":%3,"vel":%4,"stance":"%5"}',
                 _id, [getPosASL _obj, 2] call ZPI_fnc_v3, (getDir _obj) toFixed 1, [velocity _obj, 2] call ZPI_fnc_v3, _st];
         };
     } forEach ZPI_entities;
     private _n = ZPI_cfg_gtMaxPerLine;
     private _parts = ceil ((count _items) / _n);
     for "_k" from 0 to (_parts - 1) do {
-        ["gt", format ['{"frame":%1,"t_game":%2,"part":%3,"parts":%4,"objs":[%5]}',
+        ["truth", format ['{"frame":%1,"t_game":%2,"part":%3,"parts":%4,"objs":[%5]}',
             diag_frameNo toFixed 0, time toFixed 3, _k, _parts, (_items select [_k * _n, _n]) joinString ","]] call ZPI_fnc_emit;
     };
 };

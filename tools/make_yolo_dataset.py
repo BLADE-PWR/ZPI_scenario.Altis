@@ -66,7 +66,7 @@ KIND_NAME = {"s": "soldier", "t": "tank", "v": "military_vehicle", "e": "explosi
 STANCE_NAME = {"STAND": "standing", "CROUCH": "kneeling", "PRONE": "prone"}
 COLORS = [(255, 60, 60), (255, 140, 140), (255, 0, 160), (255, 200, 0), (60, 200, 255), (255, 120, 0),
           (120, 255, 120), (200, 80, 255), (255, 255, 255)]
-LINE_RE = re.compile(r"ZPI\|(label|shot|shotx|evt|dem|ray)\|(.*)$")
+LINE_RE = re.compile(r"ZPI\|(label|shot|shotx|event|dem|ray)\|(.*)$")
 SPLITS = ("train", "val", "test")
 BROKEN: list[Path] = []          # screenshots that cannot be decoded (half-written by the game)
 
@@ -125,7 +125,7 @@ def read_labels(rpts: list[Path], diag: Counter | None = None) -> list[dict]:
                         diag["cut_off_lines" if not payload.endswith("}") else "invalid_lines"] += 1
                         diag.setdefault("example", f"{e}: {payload[:300]}")
                     continue
-                if kind == "evt":
+                if kind == "event":
                     if rec.get("kind") == "session_start":
                         session = rec["data"]["session"]
                     continue
@@ -338,7 +338,7 @@ def explosion_box_from_diff(ref_path: Path, img_path: Path, o: dict, others: lis
 # ---------------------------------------------------------------- split / names
 def pick_split(rec: dict, mode: str, val_regions: set[int], test_regions: set[int]) -> str:
     if mode == "region":
-        r = rec["region"]
+        r = rec["location_id"]
         return "test" if r in test_regions else "val" if r in val_regions else "train"
     key = f'{rec["session"]}|{rec["scene"]}|{rec["seed"]}'.encode()
     h = int(hashlib.md5(key).hexdigest(), 16) % 10
@@ -438,12 +438,12 @@ def build_meta(rec: dict, name: str, split: str, W: int, H: int, classes: list[s
     return {
         "image": f"images/{split}/{name}.png", "source_screenshot": rec["image"], "width": W, "height": H,
         "session": rec["session"], "frame": rec["frame"], "t_game": rec["t_game"],
-        "world": rec["world"], "scene": rec["scene"], "seed": rec["seed"], "region": rec["region"],
+        "world": rec["world"], "scene": rec["scene"], "seed": rec["seed"], "location_id": rec["location_id"],
         "camera": {"pos_asl": cam["pos_asl"], "grid": cam["grid"],
                    "alt_asl_m": cam["alt_asl"], "alt_agl_m": cam["alt_agl"],
                    "heading_deg": cam["hdg"], "pitch_deg": cam["pitch"], "bank_deg": cam["bank"],
                    "hfov_deg": cam["hfov"], "vfov_deg": cam["vfov"],
-                   "right_axis": cam["x_axis"], "up_axis": cam["y_axis"], "forward_axis": cam["z_axis"]},
+                   "right_axis": cam["right"], "up_axis": cam["up"], "forward_axis": cam["forward"]},
         "intrinsics": {"fx": round((W / 2) / math.tan(math.radians(float(cam["hfov"]) / 2)), 3),
                         "fy": round((H / 2) / math.tan(math.radians(float(cam["vfov"]) / 2)), 3),
                         "cx": W / 2, "cy": H / 2,
@@ -609,13 +609,13 @@ def write_manifest(out: Path, classes: list[str]):
             c = Counter(e["class"] for e in m["objects"])
             env = m["environment"]
             b = m["burst"] or {"id": "", "index": ""}
-            rows.append([img.stem, s, m["scene"], m["seed"], m["region"], m["camera"]["hfov_deg"],
+            rows.append([img.stem, s, m["scene"], m["seed"], m["location_id"], m["camera"]["hfov_deg"],
                          m["gsd_center_m_per_px"], env["time_label"], env["weather"], m["scale_lock"],
                          sum(c.values())] + [c[n] for n in classes]
                         + [b["id"], b["index"], m["green_fraction"], m["ground_surface"], m["tour_stage"]])
     with open(out / "manifest.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["name", "split", "scene", "seed", "region", "hfov_deg", "gsd_m_per_px", "time", "weather",
+        w.writerow(["name", "split", "scene", "seed", "location_id", "hfov_deg", "gsd_m_per_px", "time", "weather",
                     "scale_lock", "n_boxes"] + classes + ["burst", "burst_shot", "green_fraction", "ground_surface", "tour_stage"])
         w.writerows(rows)
     return rows
@@ -762,7 +762,7 @@ def main():
         records = [r for r in records if r["ok"]][:args.limit]
         print(f"limited to the first {len(records)} screenshots")
     if args.split == "auto":
-        regions = {r["region"] for r in records}
+        regions = {r["location_id"] for r in records}
         args.split = "region" if len(regions - {-1}) >= 2 else "scene"
     print(f"logs read: {len(rpts)} file(s) in {rpts[-1].parent}")
     print(f"screenshot folders: {', '.join(map(str, shot_dirs))}")

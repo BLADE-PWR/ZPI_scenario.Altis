@@ -568,7 +568,7 @@ ZPI_fnc_doCapture = {
     private _n = ZPI_cfg_labelsPerLine;
     private _parts = (ceil ((count _boxes) / _n)) max 1;
 
-    ["shot", format ['{"image":"%1","ok":%2,"frame":%3,"t_game":%4,"parts":%5,"res":[%6,%7],"cam":{"pos_asl":%8,"x_axis":%9,"y_axis":%10,"z_axis":%11,"hfov":%12,"vfov":%13,"hdg":%14,"pitch":%15,"alt_asl":%16,"alt_agl":%17,"grid":"%18","bank":%19,"fx":%20,"fy":%21,"proj_check_px":%22}}',
+    ["shot", format ['{"image":"%1","ok":%2,"frame":%3,"t_game":%4,"parts":%5,"res":[%6,%7],"cam":{"pos_asl":%8,"right":%9,"up":%10,"forward":%11,"hfov":%12,"vfov":%13,"hdg":%14,"pitch":%15,"alt_asl":%16,"alt_agl":%17,"grid":"%18","bank":%19,"fx":%20,"fy":%21,"proj_check_px":%22}}',
         _img, _ok, diag_frameNo toFixed 0, time toFixed 3, _parts, _W, _H,
         [_o, 3] call ZPI_fnc_v3, [_r, 7] call ZPI_fnc_v3, [_u, 7] call ZPI_fnc_v3, [_f, 7] call ZPI_fnc_v3,
         ZPI_hfov toFixed 6, ZPI_vfov toFixed 6, _hdg toFixed 4, _pitch toFixed 4, (_o select 2) toFixed 2, ((_o select 2) - _gz) toFixed 2,
@@ -581,7 +581,7 @@ ZPI_fnc_doCapture = {
             mapGridPosition [ZPI_laserPos select 0, ZPI_laserPos select 1], ZPI_laserObj]
     } else { "null" };
     private _ref = if (ZPI_camLock && {ZPI_refImage != ""}) then { ZPI_refImage } else { "" };
-    ["shotx", format ['{"image":"%1","scene":"%2","seed":%3,"region":%4,"world":"%5","laser":%6,"time_label":"%7","daytime":%8,"weather":"%9","scale_lock":%10,"target_gsd":%11,"ref_image":"%12","occupancy":%13,"burst":%14,"burst_idx":%15,"burst_len":%16,"surface":"%17","fog":%18,"overcast":%19,"aperture":%20,"stage":"%21"}',
+    ["shotx", format ['{"image":"%1","scene":"%2","seed":%3,"location_id":%4,"world":"%5","laser":%6,"time_label":"%7","daytime":%8,"weather":"%9","scale_lock":%10,"target_gsd":%11,"ref_image":"%12","occupancy":%13,"burst":%14,"burst_idx":%15,"burst_len":%16,"surface":"%17","fog":%18,"overcast":%19,"aperture":%20,"stage":"%21"}',
         _img, ZPI_sceneName, ZPI_cfg_seed, ZPI_regionId, worldName, _laser,
         (ZPI_timePresets select ZPI_timeIndex) select 2, dayTime toFixed 3, (ZPI_weatherPresets select ZPI_weatherIndex) select 0,
         ZPI_scaleLock, ZPI_targetGSD toFixed 4, _ref, call ZPI_fnc_occupancyJson,

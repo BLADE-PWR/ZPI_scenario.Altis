@@ -10,7 +10,7 @@
 //
 //  Log records:
 //    ZPI|ortho|     {"ortho":tag, "center", "size", "step":[x,y], "nx","ny", ...}
-//    ZPI|otile|     {"ortho":tag, "image", "ok", "row", "col", "cam_pos_asl", "ground_z", "hfov", "vfov", "x_axis", "y_axis"}
+//    ZPI|otile|     {"ortho":tag, "image", "ok", "row", "col", "cam_pos_asl", "ground_z", "hfov", "vfov", "right", "up"}
 //    ZPI|oobj|      {"ortho":tag, "objs":[[id, kind, stance, x, y, z, dir, inside], ...]}
 // =====================================================================
 
@@ -80,7 +80,7 @@ ZPI_fnc_orthoCapture = {
                 private _img = format ["zpi/%1/ortho_%2/tile_%3_%4.png", ZPI_sessionTag, _tag, [_r, 2] call ZPI_fnc_pad, [_k, 2] call ZPI_fnc_pad];
                 private _ok = screenshot _img;
                 (call ZPI_fnc_camBasis) params ["_o", "_rx", "_uy", "_fz"];
-                ["otile", format ['{"ortho":"%1","image":"%2","ok":%3,"row":%4,"col":%5,"cam_pos_asl":%6,"ground_z":%7,"hfov":%8,"vfov":%9,"x_axis":%10,"y_axis":%11}',
+                ["otile", format ['{"ortho":"%1","image":"%2","ok":%3,"row":%4,"col":%5,"cam_pos_asl":%6,"ground_z":%7,"hfov":%8,"vfov":%9,"right":%10,"up":%11}',
                     _tag, _img, _ok, _r, _k, [_o, 2] call ZPI_fnc_v3, _gz toFixed 2,
                     ZPI_hfov toFixed 4, ZPI_vfov toFixed 4, [_rx, 5] call ZPI_fnc_v3, [_uy, 5] call ZPI_fnc_v3]] call ZPI_fnc_emit;
                 private _f1 = diag_frameNo;

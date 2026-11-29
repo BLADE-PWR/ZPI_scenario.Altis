@@ -81,7 +81,7 @@ ZPI_fnc_emit = {
 
 ZPI_fnc_event = {
     params ["_kind", ["_data", "{}"]];
-    ["evt", format ['{"frame":%1,"t_game":%2,"kind":"%3","scene":"%4","seed":%5,"region":%6,"data":%7}',
+    ["event", format ['{"frame":%1,"t_game":%2,"kind":"%3","scene":"%4","seed":%5,"location_id":%6,"data":%7}',
         diag_frameNo toFixed 0, time toFixed 3, _kind, ZPI_sceneName, ZPI_cfg_seed, ZPI_regionId, _data]] call ZPI_fnc_emit;
 };
 

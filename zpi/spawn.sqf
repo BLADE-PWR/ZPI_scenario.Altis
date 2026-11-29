@@ -24,7 +24,7 @@ ZPI_fnc_register = {
     _obj setVariable ["ZPI_id", _id];
     ZPI_entities pushBack [_id, _obj, _cls];
     private _bb = boundingBoxReal _obj;
-    ["spawn", format ['{"id":%1,"cls":"%2","classname":"%3","scene":"%4","seed":%5,"region":%6,"frame":%7,"pos_asl":%8,"dir_deg":%9,"bbox_min":%10,"bbox_max":%11}',
+    ["spawn", format ['{"id":%1,"cls":"%2","classname":"%3","scene":"%4","seed":%5,"location_id":%6,"frame":%7,"pos_asl":%8,"dir_deg":%9,"bbox_min":%10,"bbox_max":%11}',
         _id, _cls, typeOf _obj, ZPI_sceneName, ZPI_cfg_seed, ZPI_regionId, diag_frameNo toFixed 0,
         [getPosASL _obj, 2] call ZPI_fnc_v3, (getDir _obj) toFixed 1,
         [_bb select 0, 2] call ZPI_fnc_v3, [_bb select 1, 2] call ZPI_fnc_v3]] call ZPI_fnc_emit;
