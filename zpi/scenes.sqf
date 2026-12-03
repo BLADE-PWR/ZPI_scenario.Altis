@@ -122,20 +122,72 @@ ZPI_fnc_convoyOf = {
         private _key = ["wheeled", "tracked"] select ((_kinds select _forEachIndex) == "T");
         _veh pushBack ([[ZPI_fac get _key] call ZPI_fnc_pick, _pt, (_h + 180) mod 360, true] call ZPI_fnc_spawnVehicle);
     } forEach _back;
-    private _lead = effectiveCommander (_veh select 0);
-    private _g = group _lead;
-    { if (_forEachIndex > 0) then { (crew _x) joinSilent _g } } forEach _veh;
-    _g selectLeader _lead;
-    _g setFormation "COLUMN";
-    _g setSpeedMode "LIMITED";
-    _g setBehaviour "SAFE";
-    _g setCombatMode "BLUE";
+    [_veh, [(_fwd select (count _fwd - 1)) select 0, (_back select 0) select 0], _spacing, true] call ZPI_fnc_driveColumn;
+};
+
+// Drive spawned, crewed vehicles as a column shuttling between two points:
+// [vehicles front-to-back, [farPoint, homePoint], spacing m, followRoad?]
+// Every vehicle keeps its own group (no formation), so nobody waits for a
+// formation slot or keeps steering back into one; a script loop holds the
+// gaps by adjusting each vehicle's speed to the one in front of it.
+ZPI_fnc_driveColumn = {
+    params ["_veh", "_points", "_spacing", ["_road", true]];
     {
-        _x forceFollowRoad true;
-        _x setConvoySeparation _spacing;
-        _x limitSpeed ZPI_cfg_convoySpeed
+        private _g = group (effectiveCommander _x);
+        _g setFormation "COLUMN";
+        _g setSpeedMode "LIMITED";
+        _g setBehaviour "SAFE";
+        _g setCombatMode "BLUE";
+        if (_road) then { _x forceFollowRoad true };
+        _x limitSpeed ZPI_cfg_convoySpeed;
+        private _wp = _g addWaypoint [_points select 0, 0];
+        _wp setWaypointType "MOVE";
+        _wp setWaypointCompletionRadius 15;
     } forEach _veh;
-    [_g, [(_fwd select (count _fwd - 1)) select 0, (_back select 0) select 0], true] call ZPI_fnc_addWaypoints;
+    [_veh, _points, _spacing, ZPI_sceneToken] spawn {
+        params ["_veh", "_points", "_spacing", "_tok"];
+        private _order = +_veh;          // front to back along the current leg
+        private _leg = 0;
+        private _top = ZPI_cfg_convoySpeed;
+        while { ZPI_sceneToken == _tok } do {
+            _order = _order select { alive _x && {alive driver _x} };
+            if (_order isEqualTo []) exitWith {};
+            private _dest = _points select _leg;
+            private _head = _order select 0;
+            if ((_head distance2D _dest) < 25) then {
+                // head reached the end: the column turns round, the tail now leads
+                _leg = 1 - _leg;
+                _order = +_order;
+                reverse _order;
+                {
+                    private _g = group (effectiveCommander _x);
+                    for "_w" from (count waypoints _g) - 1 to 0 step -1 do { deleteWaypoint [_g, _w] };
+                    private _wp = _g addWaypoint [_points select _leg, 0];
+                    _wp setWaypointType "MOVE";
+                    _wp setWaypointCompletionRadius 15;
+                    _g setCurrentWaypoint _wp;
+                } forEach _order;
+            } else {
+                {
+                    if (_forEachIndex == 0) then {
+                        // head eases off if the column behind it is stretching out
+                        private _gap = if (count _order > 1) then { _x distance2D (_order select 1) } else { 0 };
+                        _x forceSpeed -1;
+                        _x limitSpeed ([_top, _top * 0.5] select (_gap > _spacing * 2.5));
+                    } else {
+                        private _d = _x distance2D (_order select (_forEachIndex - 1));
+                        if (_d < _spacing * 0.7) then {
+                            _x forceSpeed 0;                  // too close: hold
+                        } else {
+                            _x forceSpeed -1;
+                            _x limitSpeed ((_top + 1.5 * (_d - _spacing)) max 4 min (_top * 1.6));
+                        };
+                    };
+                } forEach _order;
+            };
+            sleep 0.5;
+        };
+    };
 };
 
 ZPI_fnc_scene_convoy = {
@@ -177,19 +229,7 @@ ZPI_fnc_scene_fieldColumn = {
     for "_k" from 0 to (3 + ([2] call ZPI_fnc_randInt)) do {
         _veh pushBack ([[ZPI_fac get "tracked"] call ZPI_fnc_pick, [_p, _hh, 0, -32 * _k] call ZPI_fnc_rel, _hh, true] call ZPI_fnc_spawnVehicle);
     };
-    private _lead = effectiveCommander (_veh select 0);
-    private _g = group _lead;
-    { if (_forEachIndex > 0) then { (crew _x) joinSilent _g } } forEach _veh;
-    _g selectLeader _lead;
-    _g setFormation "COLUMN";
-    _g setSpeedMode "LIMITED";
-    _g setBehaviour "SAFE";
-    _g setCombatMode "BLUE";
-    {
-        _x setConvoySeparation 30;
-        _x limitSpeed ZPI_cfg_convoySpeed;
-    } forEach _veh;
-    [_g, [[_end select 0, _end select 1, 0], [_p select 0, _p select 1, 0]], true] call ZPI_fnc_addWaypoints;
+    [_veh, [[_end select 0, _end select 1, 0], [_p select 0, _p select 1, 0]], 32, false] call ZPI_fnc_driveColumn;
     ["field_column", format ['{"vehicles":%1,"heading":%2,"start":%3,"end":%4}', count _veh, _hh toFixed 0, [_p, 1] call ZPI_fnc_v3, [_end, 1] call ZPI_fnc_v3]] call ZPI_fnc_event;
 };
 
@@ -721,7 +761,7 @@ ZPI_fnc_scene_tankFiring = {
 // ---------------------------------------------------------------------
 ZPI_fnc_scene_longColumn = {
     params ["_c"];
-    [_c, ["T", "T", "T", "T", "T", "T", "T"], 26] call ZPI_fnc_convoyOf;
+    [_c, ["T", "T", "T", "T", "T", "T", "T"], 10] call ZPI_fnc_convoyOf;
 };
 
 // ---------------------------------------------------------------------
